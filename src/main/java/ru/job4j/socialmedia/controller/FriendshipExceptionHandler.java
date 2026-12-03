@@ -3,6 +3,7 @@ package ru.job4j.socialmedia.controller;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import ru.job4j.socialmedia.exception.FriendshipWrongStatusException;
@@ -10,6 +11,9 @@ import ru.job4j.socialmedia.exception.OfferFriendshipNotFoundException;
 import ru.job4j.socialmedia.exception.SelfFriendshipException;
 
 import java.net.URI;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
 
 @RestControllerAdvice(assignableTypes = FriendshipController.class)
 public class FriendshipExceptionHandler {
@@ -51,4 +55,23 @@ public class FriendshipExceptionHandler {
         return problem;
     }
 
+
+    @ExceptionHandler(MethodArgumentNotValidException.class)
+    public ProblemDetail handleValidation(MethodArgumentNotValidException e) {
+        var problem = ProblemDetail.forStatus(HttpStatus.BAD_REQUEST);
+        problem.setTitle("Bad Request");
+        problem.setDetail("Ошибка валидации");
+        problem.setInstance(URI.create("/api/offer-friendships/create"));
+        problem.setProperty("code", "VALIDATION_ERROR");
+
+        List<Map<String, String>> violations = new ArrayList<>();
+        for (var fieldError : e.getBindingResult().getFieldErrors()) {
+            violations.add(Map.of(
+                    "field", fieldError.getField(),
+                    "message", "Поле обязательно"
+            ));
+        }
+        problem.setProperty("violations", violations);
+        return problem;
+    }
 }

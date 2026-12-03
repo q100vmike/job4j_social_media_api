@@ -26,3 +26,49 @@ paths:
     $ref: './paths/get-followers.yaml'
   /api/subscribes:
     $ref: './paths/get-subscribes.yaml'
+
+components:
+  schemas:
+    ApiErrorCode:
+      type: string
+      description: Код ошибки API
+      enum:
+        - MALFORMED_JSON
+        - VALIDATION_ERROR
+        - NO_TARGET_USER
+        - FRIENDSHIP_WRONG_STATUS
+        - NO_FRIENDSHIP_EXIST
+
+    ApiErrorResponse:
+      type: object
+      required: [code, title, status, detail, instance]
+      properties:
+        code:
+          $ref: '#/components/schemas/ApiErrorCode'
+        title:
+          type: string
+          example: Bad Request
+        status:
+          type: integer
+          example: 400
+        detail:
+          type: string
+          example: Malformed JSON or invalid field format
+        instance:
+          type: string
+          example: /api/offer-friendships/create
+        violations:
+          type: array
+          items:
+            $ref: '#/components/schemas/Violation'
+
+    Violation:
+      type: object
+      required: [field, message]
+      properties:
+        field:
+          type: string
+          example: toUserId
+        message:
+          type: string
+          example: Поле обязательно

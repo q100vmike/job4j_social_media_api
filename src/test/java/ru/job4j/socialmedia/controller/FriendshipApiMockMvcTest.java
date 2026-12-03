@@ -48,4 +48,20 @@ class FriendshipApiMockMvcTest {
                 .andExpect(status().isMethodNotAllowed())
                 .andExpect(header().exists("Allow"));
     }
+
+    @Test
+    void whenCreateOfferFriendshipWithoutToUserIdThen400AndValidationError() throws Exception {
+        var json = """
+            { "fromUserId": "77926b15-870c-4366-93e3-6ac74b61b894" }
+            """;
+
+        mockMvc.perform(post("/api/offer-friendships/create")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(json))
+                .andExpect(status().isBadRequest())
+                .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.code").value("VALIDATION_ERROR"))
+                .andExpect(jsonPath("$.violations[0].field").value("toUserId"))
+                .andExpect(jsonPath("$.violations[0].message").value("Поле обязательно"));
+    }
 }
