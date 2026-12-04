@@ -36,6 +36,8 @@ components:
         - MALFORMED_JSON
         - VALIDATION_ERROR
         - NO_TARGET_USER
+        - SELF_FRIEND_REQUEST
+        - FRIEND_REQUEST_REJECTED
         - FRIENDSHIP_WRONG_STATUS
         - NO_FRIENDSHIP_EXIST
 

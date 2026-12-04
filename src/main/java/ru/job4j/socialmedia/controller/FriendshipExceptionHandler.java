@@ -9,6 +9,7 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 import ru.job4j.socialmedia.exception.FriendshipWrongStatusException;
 import ru.job4j.socialmedia.exception.OfferFriendshipNotFoundException;
 import ru.job4j.socialmedia.exception.SelfFriendshipException;
+import ru.job4j.socialmedia.controller.dto.ApiErrorCode;
 
 import java.net.URI;
 import java.util.ArrayList;
@@ -20,10 +21,11 @@ public class FriendshipExceptionHandler {
 
     @ExceptionHandler(SelfFriendshipException.class)
     public ProblemDetail handleSelfFriendship(SelfFriendshipException e) {
-        var problem = ProblemDetail.forStatus(HttpStatus.BAD_REQUEST);
-        problem.setTitle("Bad Request");
+        var problem = ProblemDetail.forStatus(HttpStatus.CONFLICT);   // 409 (не 400!)
+        problem.setTitle("Friendship wrong status");
         problem.setDetail(e.getMessage());
         problem.setInstance(URI.create("/api/offer-friendships/create"));
+        problem.setProperty("code", ApiErrorCode.SELF_FRIEND_REQUEST.name());
         return problem;
     }
 
@@ -38,31 +40,32 @@ public class FriendshipExceptionHandler {
 
     @ExceptionHandler(FriendshipWrongStatusException.class)
     public ProblemDetail handleWrongStatus(FriendshipWrongStatusException e) {
-        var problem = ProblemDetail.forStatus(HttpStatus.CONFLICT);
+        var problem = ProblemDetail.forStatus(HttpStatus.CONFLICT);   // 409
         problem.setTitle("Friendship wrong status");
         problem.setDetail(e.getMessage());
         problem.setInstance(URI.create("/api/offer-friendships/create"));
+        problem.setProperty("code", ApiErrorCode.FRIEND_REQUEST_REJECTED.name());
         return problem;
     }
 
     @ExceptionHandler(HttpMessageNotReadableException.class)
     public ProblemDetail handleMalformedJson(HttpMessageNotReadableException e) {
-        var problem = ProblemDetail.forStatus(HttpStatus.BAD_REQUEST);
+        var problem = ProblemDetail.forStatus(HttpStatus.BAD_REQUEST);   // 400
         problem.setTitle("Bad Request");
         problem.setDetail("Malformed JSON or invalid field format");
         problem.setInstance(URI.create("/api/offer-friendships/create"));
-        problem.setProperty("code", "MALFORMED_JSON");
+        problem.setProperty("code", ApiErrorCode.MALFORMED_JSON.name());
         return problem;
     }
 
 
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ProblemDetail handleValidation(MethodArgumentNotValidException e) {
-        var problem = ProblemDetail.forStatus(HttpStatus.BAD_REQUEST);
+        var problem = ProblemDetail.forStatus(HttpStatus.BAD_REQUEST);   // 400
         problem.setTitle("Bad Request");
         problem.setDetail("Ошибка валидации");
         problem.setInstance(URI.create("/api/offer-friendships/create"));
-        problem.setProperty("code", "VALIDATION_ERROR");
+        problem.setProperty("code", ApiErrorCode.VALIDATION_ERROR.name());
 
         List<Map<String, String>> violations = new ArrayList<>();
         for (var fieldError : e.getBindingResult().getFieldErrors()) {
