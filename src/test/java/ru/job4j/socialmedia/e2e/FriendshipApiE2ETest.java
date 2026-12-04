@@ -191,6 +191,8 @@ class FriendshipApiE2ETest {
         assertThat(problem.getStatus()).isEqualTo(409);
         assertThat(problem.getTitle()).isEqualTo("Friendship wrong status");
         assertThat(problem.getDetail()).contains("REJECTED");
+        assertThat(problem.getProperties().get("code"))
+                .isEqualTo("FRIEND_REQUEST_REJECTED");
     }
 }
 
