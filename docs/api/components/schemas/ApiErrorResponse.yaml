@@ -1,0 +1,26 @@
+type: object
+required: [code, title, status, detail, instance]
+properties:
+  code:
+    $ref: './ApiErrorCode.yaml'
+  title:
+    type: string
+    example: Not Found
+  status:
+    type: integer
+    format: int32
+    example: 404
+  detail:
+    type: string
+    example: Публикация не найдена
+  instance:
+    type: string
+    example: /api/posts/{postId}
+  violations:
+    type: array
+    items:
+      type: object
+      required: [field, message]
+      properties:
+        field: { type: string }
+        message: { type: string }

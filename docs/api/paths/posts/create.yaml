@@ -1,0 +1,44 @@
+post:
+  tags:
+    - Posts
+  operationId: createPost
+  summary: Создать публикацию
+  parameters:
+    - name: X-User-Id
+      in: header
+      required: true
+      description: Идентификатор автора (временно, до Keycloak)
+      schema:
+        type: string
+        format: uuid
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: '../../components/schemas/CreatePostRequest.yaml'
+  responses:
+    '201':
+      description: Публикация создана
+      headers:
+        Location:
+          description: Адрес чтения созданной публикации
+          schema:
+            type: string
+            example: '/api/posts/b1a2c3d4-e5f6-7890-abcd-ef1234567890'
+      content:
+        application/json:
+          schema:
+            $ref: '../../components/schemas/PostResponse.yaml'
+    '400':
+      description: Некорректные входные данные
+      content:
+        application/problem+json:
+          schema:
+            $ref: '../../components/schemas/ApiErrorResponse.yaml'
+    '404':
+      description: Автор не найден
+      content:
+        application/problem+json:
+          schema:
+            $ref: '../../components/schemas/ApiErrorResponse.yaml'

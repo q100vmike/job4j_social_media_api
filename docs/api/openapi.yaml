@@ -8,6 +8,8 @@ tags:
     description: Управление заявками в друзья
   - name: Subscribes
     description: Управление подписками
+  - name: Posts
+    description: Управление публикациями
 
 paths:
   /api/offer-friendships/create:
@@ -26,6 +28,10 @@ paths:
     $ref: './paths/get-followers.yaml'
   /api/subscribes:
     $ref: './paths/get-subscribes.yaml'
+  /api/posts:
+    $ref: './paths/posts/create.yaml'
+  /api/posts/{postId}:
+    $ref: './paths/posts/by-id.yaml'
 
 components:
   schemas:
@@ -40,6 +46,8 @@ components:
         - FRIEND_REQUEST_REJECTED
         - FRIENDSHIP_WRONG_STATUS
         - NO_FRIENDSHIP_EXIST
+        - POST_NOT_FOUND
+        - POST_DELETED
 
     ApiErrorResponse:
       type: object
@@ -74,3 +82,53 @@ components:
         message:
           type: string
           example: Поле обязательно
+
+    CreatePostRequest:
+      type: object
+      required: [authorId, title, content]
+      properties:
+        authorId:
+          type: string
+          format: uuid
+          example: '3fa85f64-5717-4562-b3fc-2c963f66afa6'
+        title:
+          type: string
+          minLength: 1
+          maxLength: 255
+          example: 'Мой первый пост'
+        content:
+          type: string
+          nullable: true
+          example: 'Привет, мир!'
+
+    PostResponse:
+      type: object
+      required: [id, authorId, title, content, status, createdAt, updatedAt]
+      properties:
+        id:
+          type: string
+          format: uuid
+          example: 'b1a2c3d4-e5f6-7890-abcd-ef1234567890'
+        authorId:
+          type: string
+          format: uuid
+          example: '3fa85f64-5717-4562-b3fc-2c963f66afa6'
+        title:
+          type: string
+          example: 'Мой первый пост'
+        content:
+          type: string
+          nullable: true
+          example: 'Привет, мир!'
+        status:
+          type: string
+          enum: [PUBLISHED, DELETED]
+          example: PUBLISHED
+        createdAt:
+          type: string
+          format: date-time
+          example: '2026-12-06T10:15:00Z'
+        updatedAt:
+          type: string
+          format: date-time
+          example: '2026-12-06T10:15:00Z'

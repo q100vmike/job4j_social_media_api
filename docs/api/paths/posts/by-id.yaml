@@ -1,0 +1,37 @@
+get:
+  tags:
+    - Posts
+  operationId: getPost
+  summary: Получить публикацию по идентификатору
+  parameters:
+    - name: postId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+  responses:
+    '200':
+      description: Публикация найдена (только PUBLISHED)
+      content:
+        application/json:
+          schema:
+            $ref: '../../components/schemas/PostResponse.yaml'
+    '400':
+      description: Некорректный идентификатор
+      content:
+        application/problem+json:
+          schema:
+            $ref: '../../components/schemas/ApiErrorResponse.yaml'
+    '404':
+      description: Публикация не найдена или удалена
+      content:
+        application/problem+json:
+          schema:
+            $ref: '../../components/schemas/ApiErrorResponse.yaml'
+          example:
+            code: POST_NOT_FOUND
+            title: Not Found
+            status: 404
+            detail: Публикация не найдена
+            instance: /api/posts/{postId}
