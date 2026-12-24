@@ -4,6 +4,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import ru.job4j.socialmedia.entity.FriendshipEntity;
 import ru.job4j.socialmedia.entity.OfferFriendshipEntity;
+import ru.job4j.socialmedia.entity.SubscriptionEntity;
 import ru.job4j.socialmedia.exception.FriendshipWrongStatusException;
 import ru.job4j.socialmedia.exception.OfferFriendshipAlreadyExistsException;
 import ru.job4j.socialmedia.exception.OfferFriendshipNotFoundException;
@@ -42,7 +43,7 @@ public class FriendshipService {
             throw new SelfFriendshipException("Нельзя отправить заявку самому себе");
         }
 
-        var existing = offerFriendshipRepository.findByFromAndTo(fromUserId, toUserId);
+        var existing = offerFriendshipRepository.findByFromUserIdAndToUserId(fromUserId, toUserId);
         if (existing.isPresent()) {
             var status = existing.get().getStatus();
             if (status == PENDING || status == ACCEPTED) {
@@ -53,33 +54,14 @@ public class FriendshipService {
         }
 
         var now = Instant.now();
+        var entity = new OfferFriendshipEntity(
+                UUID.randomUUID(), fromUserId, toUserId, PENDING, now, now
+        );
         try {
-            var created = offerFriendshipRepository.createOfferFriendship(
-                    new OfferFriendshipRepository.CreateOfferFriendshipRequest(
-                            UUID.randomUUID(),
-                            fromUserId,
-                            toUserId,
-                            PENDING,
-                            now,
-                            now
-                    )
-            );
-            return Optional.of(toEntity(created));
+            return Optional.of(offerFriendshipRepository.save(entity));
         } catch (OfferFriendshipAlreadyExistsException e) {
             return Optional.empty();
         }
-    }
-
-    private OfferFriendshipEntity toEntity(
-            OfferFriendshipRepository.CreateOfferFriendshipResponse r) {
-        var e = new OfferFriendshipEntity();
-        e.setId(r.id());
-        e.setFromUserId(r.fromUserId());
-        e.setToUserId(r.toUserId());
-        e.setStatus(r.status());
-        e.setCreatedAt(r.createdAt());
-        e.setUpdatedAt(r.updatedAt());
-        return e;
     }
 
     @Transactional
@@ -97,7 +79,7 @@ public class FriendshipService {
         }
 
         var now = Instant.now();
-        if (!offerFriendshipRepository.updatePendingStatus(offerId, ACCEPTED, now)) {
+        if (offerFriendshipRepository.updatePendingStatus(offerId, ACCEPTED, now) == 0) {
             var current = offerFriendshipRepository.findById(offerId)
                     .orElseThrow(() -> new OfferFriendshipNotFoundException(
                             "Предложение дружбы исчезло: " + offerId));
@@ -109,31 +91,21 @@ public class FriendshipService {
         }
 
         // при принятии создаём дружбу и подписки в обе стороны
-        friendshipRepository.createFriendship(
-                new FriendshipRepository.CreateFriendshipRequest(
-                        UUID.randomUUID(),
-                        offer.getFromUserId(),
-                        offer.getToUserId(),
-                        offerId,
-                        now
-                )
+        var friendship = new FriendshipEntity(
+                UUID.randomUUID(),
+                offer.getFromUserId(),
+                offer.getToUserId(),
+                offerId,
+                now
         );
-        subscriptionRepository.createSubscription(
-                new SubscriptionRepository.CreateSubscriptionRequest(
-                        UUID.randomUUID(),
-                        offer.getFromUserId(),
-                        offer.getToUserId(),
-                        now
-                )
-        );
-        subscriptionRepository.createSubscription(
-                new SubscriptionRepository.CreateSubscriptionRequest(
-                        UUID.randomUUID(),
-                        offer.getToUserId(),
-                        offer.getFromUserId(),
-                        now
-                )
-        );
+        friendshipRepository.save(friendship);
+
+        subscriptionRepository.save(new SubscriptionEntity(
+                UUID.randomUUID(), offer.getFromUserId(), offer.getToUserId(), now
+        ));
+        subscriptionRepository.save(new SubscriptionEntity(
+                UUID.randomUUID(), offer.getToUserId(), offer.getFromUserId(), now
+        ));
 
         offer.setStatus(ACCEPTED);
         offer.setUpdatedAt(now);
@@ -155,7 +127,7 @@ public class FriendshipService {
         }
 
         var now = Instant.now();
-        if (!offerFriendshipRepository.updatePendingStatus(offerId, REJECTED, now)) {
+        if (offerFriendshipRepository.updatePendingStatus(offerId, REJECTED, now) == 0) {
             var current = offerFriendshipRepository.findById(offerId)
                     .orElseThrow(() -> new OfferFriendshipNotFoundException(
                             "Предложение дружбы исчезло: " + offerId));

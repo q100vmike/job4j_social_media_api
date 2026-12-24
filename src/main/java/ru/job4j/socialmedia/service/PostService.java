@@ -1,30 +1,34 @@
 package ru.job4j.socialmedia.service;
 
+import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import ru.job4j.socialmedia.entity.PostEntity;
+import ru.job4j.socialmedia.exception.PostNotFoundException;
 import ru.job4j.socialmedia.repository.PostRepository;
-import ru.job4j.socialmedia.repository.PostRepository.CreatePostRequest;
-import ru.job4j.socialmedia.repository.PostRepository.CreatePostResponse;
-import ru.job4j.socialmedia.repository.PostRepository.UpdatePostRequest;
 
 import java.time.Instant;
 import java.util.Optional;
 import java.util.UUID;
 
 @Service
+@Profile("local")
 public class PostService {
 
     private final PostRepository postRepository;
+    private final CurrentUserProvider currentUserProvider;
 
-    public PostService(PostRepository postRepository) {
+    public PostService(PostRepository postRepository,
+                       CurrentUserProvider currentUserProvider) {
         this.postRepository = postRepository;
+        this.currentUserProvider = currentUserProvider;
     }
 
     @Transactional
-    public CreatePostResponse createPost(String title, String content, UUID authorId) {
+    public PostEntity createPost(String title, String content) {
+        var authorId = currentUserProvider.currentUserId();
         var now = Instant.now();
-        var request = new CreatePostRequest(
+        var entity = new PostEntity(
                 UUID.randomUUID(),
                 authorId,
                 title,
@@ -33,17 +37,29 @@ public class PostService {
                 now,
                 now
         );
-        return postRepository.createPost(request);
+        return postRepository.save(entity);
     }
 
     @Transactional
-    public Optional<CreatePostResponse> updatePost(UUID id, String title, String content) {
-        var request = new UpdatePostRequest(id, title, content, Instant.now());
-        return postRepository.updatePost(request);
+    public Optional<PostEntity> updatePost(UUID id, String title, String content) {
+        return postRepository.findById(id)
+                .filter(p -> p.getStatus() == PostEntity.Status.PUBLISHED)
+                .map(p -> {
+                    p.setTitle(title);
+                    p.setContent(content);
+                    p.setUpdatedAt(Instant.now());
+                    return p;
+                });
     }
 
     @Transactional
     public boolean deletePost(UUID id) {
-        return postRepository.markAsDeleted(id, Instant.now());
+        return postRepository.markAsDeleted(id, Instant.now()) > 0;
+    }
+
+    @Transactional(readOnly = true)
+    public PostEntity findPublishedById(UUID postId) {
+        return postRepository.findByIdAndStatus(postId, PostEntity.Status.PUBLISHED)
+                .orElseThrow(() -> new PostNotFoundException("Публикация не найдена"));
     }
 }

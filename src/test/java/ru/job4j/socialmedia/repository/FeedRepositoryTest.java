@@ -7,6 +7,8 @@ import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
@@ -24,7 +26,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 @Execution(ExecutionMode.SAME_THREAD)
 @Testcontainers
 @SpringBootTest
-public class JdbcFeedRepositoryTest {
+public class FeedRepositoryTest {
 
     @Container
     @ServiceConnection
@@ -62,9 +64,9 @@ public class JdbcFeedRepositoryTest {
         var carolPostId = insertPost(carol, "carol post", PostEntity.Status.PUBLISHED,
                 instant("2026-01-02T10:00:00Z"));
 
-        var list = repository.findFeed(alice, 10, 0);
+        var page = repository.findFeed(alice, PageRequest.of(0, 10));
 
-        assertThat(list).extracting(PostEntity::getId)
+        assertThat(page.getContent()).extracting(PostEntity::getId)
                 .containsExactly(carolPostId, bobPostId); // createdAt DESC
     }
 
@@ -75,9 +77,9 @@ public class JdbcFeedRepositoryTest {
         insertPost(bob, "deleted", PostEntity.Status.DELETED,
                 instant("2026-01-02T10:00:00Z"));
 
-        var list = repository.findFeed(alice, 10, 0);
+        var page = repository.findFeed(alice, PageRequest.of(0, 10));
 
-        assertThat(list).extracting(PostEntity::getId).containsExactly(publishedId);
+        assertThat(page.getContent()).extracting(PostEntity::getId).containsExactly(publishedId);
     }
 
     @Test
@@ -88,9 +90,9 @@ public class JdbcFeedRepositoryTest {
         var alicePostId = insertPost(alice, "alice post", PostEntity.Status.PUBLISHED,
                 instant("2026-01-02T10:00:00Z"));
 
-        var list = repository.findFeed(carol, 10, 0);
+        var page = repository.findFeed(carol, PageRequest.of(0, 10));
 
-        assertThat(list).extracting(PostEntity::getId)
+        assertThat(page.getContent()).extracting(PostEntity::getId)
                 .containsExactly(alicePostId)
                 .doesNotContain(bobPostId);
     }
@@ -101,9 +103,9 @@ public class JdbcFeedRepositoryTest {
                 instant("2026-01-01T10:00:00Z"));
         var loner = UUID.randomUUID();
 
-        var list = repository.findFeed(loner, 10, 0);
+        var page = repository.findFeed(loner, PageRequest.of(0, 10));
 
-        assertThat(list).isEmpty();
+        assertThat(page.getContent()).isEmpty();
     }
 
     @Test
@@ -115,9 +117,9 @@ public class JdbcFeedRepositoryTest {
         insertPost(bob, "third", PostEntity.Status.PUBLISHED,
                 instant("2026-01-03T10:00:00Z"));
 
-        var page = repository.findFeed(alice, 1, 1);
+        var page = repository.findFeed(alice, PageRequest.of(1, 1));
 
-        assertThat(page).extracting(PostEntity::getId).containsExactly(secondId);
+        assertThat(page.getContent()).extracting(PostEntity::getId).containsExactly(secondId);
     }
 
     @Test
@@ -125,23 +127,19 @@ public class JdbcFeedRepositoryTest {
         var postId = insertPost(bob, "title", PostEntity.Status.PUBLISHED,
                 instant("2026-01-01T10:00:00Z"));
 
-        var post = repository.findFeed(alice, 10, 0).get(0);
+        var post = repository.findFeed(alice, PageRequest.of(0, 10)).getContent().get(0);
 
         assertThat(post.getId()).isEqualTo(postId);
         assertThat(post.getAuthorId()).isEqualTo(bob);
         assertThat(post.getTitle()).isEqualTo("title");
         assertThat(post.getContent()).isEqualTo("content");
         assertThat(post.getStatus()).isEqualTo(PostEntity.Status.PUBLISHED);
-        assertThat(post.getCreatedAt()).isEqualTo(offset("2026-01-01T10:00:00Z"));
-        assertThat(post.getUpdatedAt()).isEqualTo(offset("2026-01-01T10:00:00Z"));
+        assertThat(post.getCreatedAt()).isEqualTo(instant("2026-01-01T10:00:00Z"));
+        assertThat(post.getUpdatedAt()).isEqualTo(instant("2026-01-01T10:00:00Z"));
     }
 
     private Instant instant(String value) {
         return Instant.parse(value);
-    }
-
-    private OffsetDateTime offset(String value) {
-        return OffsetDateTime.ofInstant(Instant.parse(value), ZoneOffset.UTC);
     }
 
     private void insertSubscription(UUID followerId, UUID followedId) {
@@ -157,7 +155,8 @@ public class JdbcFeedRepositoryTest {
         jdbcTemplate.update("""
                 INSERT INTO posts (id, author_id, title, content, status, created_at, updated_at)
                 VALUES (?, ?, ?, ?, ?, ?, ?)
-                """, id, authorId, title, "content", status.name(), Timestamp.from(createdAt), Timestamp.from(createdAt));
+                """, id, authorId, title, "content", status.name(),
+                Timestamp.from(createdAt), Timestamp.from(createdAt));
         return id;
     }
 }

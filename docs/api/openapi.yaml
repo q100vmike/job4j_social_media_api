@@ -10,6 +10,8 @@ tags:
     description: Управление подписками
   - name: Posts
     description: Управление публикациями
+  - name: Feed
+    description: Лента публикаций
 
 paths:
   /api/offer-friendships/create:
@@ -32,7 +34,8 @@ paths:
     $ref: './paths/posts/create.yaml'
   /api/posts/{postId}:
     $ref: './paths/posts/by-id.yaml'
-
+  /api/feed:
+    $ref: './paths/feed/feed.yaml'
 components:
   schemas:
     ApiErrorCode:
@@ -132,3 +135,5 @@ components:
           type: string
           format: date-time
           example: '2026-12-06T10:15:00Z'
+    FeedResponse:
+      $ref: './components/schemas/FeedResponse.yaml'

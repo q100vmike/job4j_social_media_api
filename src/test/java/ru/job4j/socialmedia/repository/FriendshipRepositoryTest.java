@@ -4,22 +4,22 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 import ru.job4j.socialmedia.entity.FriendshipEntity;
-import ru.job4j.socialmedia.exception.SelfFriendshipException;
 
 import java.time.Instant;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.AssertionsForClassTypes.assertThatThrownBy;
 
 @Testcontainers
 @SpringBootTest
-public class JdbcFriendshipRepositoryTest {
+public class FriendshipRepositoryTest {
 
     @Container
     @ServiceConnection
@@ -33,33 +33,38 @@ public class JdbcFriendshipRepositoryTest {
     private JdbcTemplate jdbcTemplate;
 
     @Test
-    void whenCreateFriendshipRepositoryThenReturnStoredData() {
+    void whenSaveFriendshipThenReturnStoredData() {
         var id = UUID.randomUUID();
         var firstUserId = UUID.randomUUID();
         var secondUserId = UUID.randomUUID();
         var offerFriendshipId = insertOfferFriendship(firstUserId, secondUserId);
         var now = Instant.parse("2026-09-22T10:15:00Z");
 
-        var request = new FriendshipRepository.CreateFriendshipRequest(
+        var entity = new FriendshipEntity(
                 id, firstUserId, secondUserId, offerFriendshipId, now
         );
+        var saved = repository.save(entity);
 
-        var result = repository.createFriendship(request);
-
-        var expected = new FriendshipRepository.CreateFriendshipResponse(
-                id, firstUserId, secondUserId, offerFriendshipId, now
-        );
-        assertThat(result).isEqualTo(expected);
+        assertThat(saved.getId()).isEqualTo(id);
+        assertThat(saved.getFirstUserId()).isEqualTo(firstUserId);
+        assertThat(saved.getSecondUserId()).isEqualTo(secondUserId);
+        assertThat(saved.getOfferFriendshipId()).isEqualTo(offerFriendshipId);
+        assertThat(saved.getCreatedAt()).isEqualTo(now);
     }
 
     @Test
-    void whenCreateFriendshipToSelfThenThrowException() {
+    void whenSaveFriendshipToSelfThenThrowException() {
         var userId = UUID.randomUUID();
-        var userId1 = UUID.randomUUID();
-        var offerFriendshipId = insertOfferFriendship(userId, userId1);
-        assertThatThrownBy(() -> repository.createFriendship(request(
-                UUID.randomUUID(), userId, userId, offerFriendshipId
-        ))).isInstanceOf(SelfFriendshipException.class);
+        var otherId = UUID.randomUUID();
+        var offerFriendshipId = insertOfferFriendship(userId, otherId);
+
+        var entity = new FriendshipEntity(
+                UUID.randomUUID(), userId, userId, offerFriendshipId,
+                Instant.parse("2026-09-22T10:15:00Z")
+        );
+
+        assertThatThrownBy(() -> repository.saveAndFlush(entity))
+                .isInstanceOf(DataIntegrityViolationException.class);
     }
 
     @Test
@@ -75,28 +80,21 @@ public class JdbcFriendshipRepositoryTest {
         var id2 = UUID.randomUUID();
         var now = Instant.parse("2026-09-22T10:15:00Z");
 
-        repository.createFriendship(new FriendshipRepository.CreateFriendshipRequest(
+        repository.save(new FriendshipEntity(
                 id1, firstUserId, secondUserId1, offerId1, now
         ));
-        repository.createFriendship(new FriendshipRepository.CreateFriendshipRequest(
+        repository.save(new FriendshipEntity(
                 id2, firstUserId, secondUserId2, offerId2, now
         ));
 
         var list = repository.findFriendships(firstUserId);
 
-        var expected1 = new FriendshipEntity();
-        expected1.setId(id1);
-        expected1.setFirstUserId(firstUserId);
-        expected1.setSecondUserId(secondUserId1);
-        expected1.setOfferFriendshipId(offerId1);
-        expected1.setCreatedAt(now);
-
-        var expected2 = new FriendshipEntity();
-        expected2.setId(id2);
-        expected2.setFirstUserId(firstUserId);
-        expected2.setSecondUserId(secondUserId2);
-        expected2.setOfferFriendshipId(offerId2);
-        expected2.setCreatedAt(now);
+        var expected1 = new FriendshipEntity(
+                id1, firstUserId, secondUserId1, offerId1, now
+        );
+        var expected2 = new FriendshipEntity(
+                id2, firstUserId, secondUserId2, offerId2, now
+        );
 
         assertThat(list)
                 .hasSize(2)
@@ -111,29 +109,17 @@ public class JdbcFriendshipRepositoryTest {
         var friendshipId = UUID.randomUUID();
         var now = Instant.parse("2026-09-22T10:15:00Z");
 
-        repository.createFriendship(new FriendshipRepository.CreateFriendshipRequest(
+        repository.save(new FriendshipEntity(
                 friendshipId, firstUserId, secondUserId, offerId, now
         ));
 
         var list = repository.findFriendships(secondUserId);
 
-        var expected = new FriendshipEntity();
-        expected.setId(friendshipId);
-        expected.setFirstUserId(firstUserId);
-        expected.setSecondUserId(secondUserId);
-        expected.setOfferFriendshipId(offerId);
-        expected.setCreatedAt(now);
+        var expected = new FriendshipEntity(
+                friendshipId, firstUserId, secondUserId, offerId, now
+        );
 
         assertThat(list).containsExactly(expected);
-    }
-
-    private FriendshipRepository.CreateFriendshipRequest request(
-            UUID id, UUID firstUserId, UUID secondUserId, UUID offerFriendshipId
-    ) {
-        var now = Instant.parse("2026-09-22T10:15:00Z");
-        return new FriendshipRepository.CreateFriendshipRequest(
-                id, firstUserId, secondUserId, offerFriendshipId, now
-        );
     }
 
     private UUID insertOfferFriendship(UUID fromUserId, UUID toUserId) {

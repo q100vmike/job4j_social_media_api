@@ -1,50 +1,28 @@
 package ru.job4j.socialmedia.repository;
 
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+import org.springframework.transaction.annotation.Transactional;
 import ru.job4j.socialmedia.entity.PostEntity;
 
 import java.time.Instant;
 import java.util.Optional;
 import java.util.UUID;
 
-public interface PostRepository {
+public interface PostRepository extends JpaRepository<PostEntity, UUID> {
 
-    CreatePostResponse createPost(
-            CreatePostRequest request
-    );
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
+    @Transactional
+    @Query("""
+            UPDATE PostEntity p
+            SET p.status = ru.job4j.socialmedia.entity.PostEntity.Status.DELETED,
+                p.updatedAt = :updatedAt
+            WHERE p.id = :id
+              AND p.status = ru.job4j.socialmedia.entity.PostEntity.Status.PUBLISHED
+            """)
+    int markAsDeleted(@Param("id") UUID id, @Param("updatedAt") Instant updatedAt);
 
-    boolean markAsDeleted(UUID id, Instant updatedAt);
-
-    Optional<CreatePostResponse> updatePost(
-            UpdatePostRequest request
-    );
-
-    record CreatePostRequest(
-            UUID id,
-            UUID authorId,
-            String title,
-            String content,
-            PostEntity.Status status,
-            Instant createdAt,
-            Instant updatedAt
-    ) {
-    }
-
-    record CreatePostResponse(
-            UUID id,
-            UUID authorId,
-            String title,
-            String content,
-            PostEntity.Status status,
-            Instant createdAt,
-            Instant updatedAt
-    ) {
-    }
-
-    record UpdatePostRequest(
-            UUID id,
-            String title,
-            String content,
-            Instant updatedAt
-    ) {
-    }
+    Optional<PostEntity> findByIdAndStatus(UUID id, PostEntity.Status status);
 }

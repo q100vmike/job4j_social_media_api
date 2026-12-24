@@ -3,14 +3,6 @@ post:
     - Posts
   operationId: createPost
   summary: Создать публикацию
-  parameters:
-    - name: X-User-Id
-      in: header
-      required: true
-      description: Идентификатор автора (временно, до Keycloak)
-      schema:
-        type: string
-        format: uuid
   requestBody:
     required: true
     content:

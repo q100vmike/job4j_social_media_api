@@ -1,15 +1,32 @@
 package ru.job4j.socialmedia.entity;
 
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.Id;
+import jakarta.persistence.Table;
+
 import java.time.Instant;
 import java.util.Objects;
 import java.util.UUID;
 
+@Entity
+@Table(name = "friendships")
 public class FriendshipEntity {
 
+    @Id
+    @Column(name = "id", nullable = false)
     private UUID id;
+
+    @Column(name = "first_user_id", nullable = false)
     private UUID firstUserId;
+
+    @Column(name = "second_user_id", nullable = false)
     private UUID secondUserId;
+
+    @Column(name = "offer_friendship_id", nullable = false)
     private UUID offerFriendshipId;
+
+    @Column(name = "created_at", nullable = false)
     private Instant createdAt;
 
     public FriendshipEntity() {

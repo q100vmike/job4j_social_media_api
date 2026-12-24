@@ -1,9 +1,18 @@
 package ru.job4j.socialmedia.entity;
 
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.Id;
+import jakarta.persistence.Table;
+
 import java.time.Instant;
 import java.util.Objects;
 import java.util.UUID;
 
+@Entity
+@Table(name = "offer_friendships")
 public class OfferFriendshipEntity {
 
     public enum Status {
@@ -12,11 +21,24 @@ public class OfferFriendshipEntity {
         REJECTED
     }
 
+    @Id
+    @Column(name = "id", nullable = false)
     private UUID id;
+
+    @Column(name = "from_user_id", nullable = false)
     private UUID fromUserId;
+
+    @Column(name = "to_user_id", nullable = false)
     private UUID toUserId;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "status", nullable = false, length = 16)
     private Status status;
+
+    @Column(name = "created_at", nullable = false)
     private Instant createdAt;
+
+    @Column(name = "updated_at", nullable = false)
     private Instant updatedAt;
 
     public OfferFriendshipEntity() {
@@ -105,12 +127,12 @@ public class OfferFriendshipEntity {
     @Override
     public String toString() {
         return "OfferFriendshipEntity{"
-               + "id=" + id
-               + ", fromUserId=" + fromUserId
-               + ", toUserId=" + toUserId
-               + ", status=" + status
-               + ", createdAt=" + createdAt
-               + ", updatedAt=" + updatedAt
-               + '}';
+                + "id=" + id
+                + ", fromUserId=" + fromUserId
+                + ", toUserId=" + toUserId
+                + ", status=" + status
+                + ", createdAt=" + createdAt
+                + ", updatedAt=" + updatedAt
+                + '}';
     }
 }
