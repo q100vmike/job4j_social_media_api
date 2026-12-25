@@ -1,6 +1,6 @@
 get:
   tags:
-    - Friendship
+    - OfferFriendship
   operationId: getIncomingOfferFriendships
   summary: Получить входящие заявки в друзья
   parameters:

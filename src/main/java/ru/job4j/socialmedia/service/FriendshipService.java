@@ -38,12 +38,12 @@ public class FriendshipService {
     }
 
     @Transactional
-    public Optional<OfferFriendshipEntity> createOfferFriendship(UUID fromUserId, UUID toUserId) {
-        if (fromUserId.equals(toUserId)) {
+    public Optional<OfferFriendshipEntity> createOfferFriendship(OfferFriendshipRequest request) {
+        if (request.fromUserId().equals(request.toUserId())) {
             throw new SelfFriendshipException("Нельзя отправить заявку самому себе");
         }
 
-        var existing = offerFriendshipRepository.findByFromUserIdAndToUserId(fromUserId, toUserId);
+        var existing = offerFriendshipRepository.findByFromUserIdAndToUserId(request.fromUserId(), request.toUserId());
         if (existing.isPresent()) {
             var status = existing.get().getStatus();
             if (status == PENDING || status == ACCEPTED) {
@@ -55,7 +55,7 @@ public class FriendshipService {
 
         var now = Instant.now();
         var entity = new OfferFriendshipEntity(
-                UUID.randomUUID(), fromUserId, toUserId, PENDING, now, now
+                UUID.randomUUID(), request.fromUserId(), request.toUserId(), PENDING, now, now
         );
         try {
             return Optional.of(offerFriendshipRepository.save(entity));
@@ -104,7 +104,7 @@ public class FriendshipService {
                 UUID.randomUUID(), offer.getFromUserId(), offer.getToUserId(), now
         ));
         subscriptionRepository.save(new SubscriptionEntity(
-                UUID.randomUUID(), offer.getToUserId(), offer.getFromUserId(), now
+                UUID.randomUUID(), offer.getFromUserId(), offer.getToUserId(), now
         ));
 
         offer.setStatus(ACCEPTED);

@@ -15,7 +15,7 @@ import ru.job4j.socialmedia.service.FriendshipService;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
-@WebMvcTest(FriendshipController.class)
+@WebMvcTest({FriendshipController.class, OfferFriendshipController.class})
 @Import(FriendshipExceptionHandler.class)
 @ActiveProfiles("local")
 @TestPropertySource(properties = "app.current-user-id=11111111-1111-1111-1111-111111111111")

@@ -1,6 +1,6 @@
 get:
   tags:
-    - Friendship
+    - OfferFriendship
   operationId: getOutgoingOfferFriendships
   summary: Получить исходящие предложения дружбы
   parameters:

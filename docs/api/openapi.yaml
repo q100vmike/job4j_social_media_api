@@ -5,6 +5,8 @@ info:
 
 tags:
   - name: Friendship
+    description: Управление дружбой (список друзей)
+  - name: OfferFriendship
     description: Управление заявками в друзья
   - name: Subscribes
     description: Управление подписками
@@ -38,6 +40,11 @@ paths:
     $ref: './paths/feed/feed.yaml'
 components:
   schemas:
+    CreateOfferFriendshipRequest:
+      $ref: './components/schemas/CreateOfferFriendshipRequest.yaml'
+    CreateOfferFriendshipResponse:
+      $ref: './components/schemas/CreateOfferFriendshipResponse.yaml'
+
     ApiErrorCode:
       type: string
       description: Код ошибки API

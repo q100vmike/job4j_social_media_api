@@ -1,13 +1,17 @@
 package ru.job4j.socialmedia.controller;
 
+import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import ru.job4j.socialmedia.controller.dto.ApiErrorResponse;
 import ru.job4j.socialmedia.controller.dto.ApiErrorResponse2;
+import ru.job4j.socialmedia.controller.dto.Violation;
 import ru.job4j.socialmedia.exception.FriendshipWrongStatusException;
 import ru.job4j.socialmedia.exception.OfferFriendshipNotFoundException;
 import ru.job4j.socialmedia.exception.PostNotFoundException;
@@ -19,7 +23,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
-@RestControllerAdvice(assignableTypes = FriendshipController.class)
+@RestControllerAdvice
 public class FriendshipExceptionHandler {
 
     @ExceptionHandler(SelfFriendshipException.class)
@@ -52,33 +56,41 @@ public class FriendshipExceptionHandler {
     }
 
     @ExceptionHandler(HttpMessageNotReadableException.class)
-    public ProblemDetail handleMalformedJson(HttpMessageNotReadableException e) {
-        var problem = ProblemDetail.forStatus(HttpStatus.BAD_REQUEST);   // 400
-        problem.setTitle("Bad Request");
-        problem.setDetail("Malformed JSON or invalid field format");
-        problem.setInstance(URI.create("/api/offer-friendships/create"));
-        problem.setProperty("code", ApiErrorCode.MALFORMED_JSON.name());
-        return problem;
+    public ResponseEntity<ApiErrorResponse> handleMalformedJson(HttpMessageNotReadableException e,
+                                                                HttpServletRequest request) {
+        var body = new ApiErrorResponse();
+        body.setCode(ApiErrorCode.MALFORMED_JSON);
+        body.setTitle("Bad Request");
+        body.setStatus(400);
+        body.setDetail("Malformed JSON or invalid field format");
+        body.setInstance(request.getRequestURI());
+        return ResponseEntity.status(400)
+                .contentType(MediaType.APPLICATION_PROBLEM_JSON)
+                .body(body);
     }
 
-
     @ExceptionHandler(MethodArgumentNotValidException.class)
-    public ProblemDetail handleValidation(MethodArgumentNotValidException e) {
-        var problem = ProblemDetail.forStatus(HttpStatus.BAD_REQUEST);   // 400
-        problem.setTitle("Bad Request");
-        problem.setDetail("Ошибка валидации");
-        problem.setInstance(URI.create("/api/offer-friendships/create"));
-        problem.setProperty("code", ApiErrorCode.VALIDATION_ERROR.name());
+    public ResponseEntity<ApiErrorResponse> handleValidation(MethodArgumentNotValidException e,
+                                                             HttpServletRequest request) {
+        var violations = e.getBindingResult().getFieldErrors().stream()
+                .map(fe -> {
+                    var v = new Violation();
+                    v.setField(fe.getField());
+                    v.setMessage("Поле обязательно");
+                    return v;
+                })
+                .toList();
 
-        List<Map<String, String>> violations = new ArrayList<>();
-        for (var fieldError : e.getBindingResult().getFieldErrors()) {
-            violations.add(Map.of(
-                    "field", fieldError.getField(),
-                    "message", "Поле обязательно"
-            ));
-        }
-        problem.setProperty("violations", violations);
-        return problem;
+        var body = new ApiErrorResponse();
+        body.setCode(ApiErrorCode.VALIDATION_ERROR);
+        body.setTitle("Bad Request");
+        body.setStatus(400);
+        body.setDetail("Ошибка валидации");
+        body.setInstance(request.getRequestURI());
+        body.setViolations(violations);
+        return ResponseEntity.status(400)
+                .contentType(MediaType.APPLICATION_PROBLEM_JSON)
+                .body(body);
     }
 
     @ExceptionHandler(PostNotFoundException.class)
