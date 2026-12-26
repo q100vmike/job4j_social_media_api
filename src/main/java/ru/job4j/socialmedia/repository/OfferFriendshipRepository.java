@@ -40,4 +40,16 @@ public interface OfferFriendshipRepository extends JpaRepository<OfferFriendship
     int updatePendingStatus(@Param("id") UUID id,
                             @Param("status") OfferFriendshipEntity.Status status,
                             @Param("updatedAt") Instant updatedAt);
+
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
+    @Transactional
+    @Query(value = """
+            INSERT INTO offer_friendships (id, from_user_id, to_user_id, status, created_at, updated_at)
+            VALUES (:id, :fromUserId, :toUserId, 'PENDING', :now, :now)
+            ON CONFLICT (from_user_id, to_user_id) DO NOTHING
+            """, nativeQuery = true)
+    int insertOnConflictDoNothing(@Param("id") UUID id,
+                                  @Param("fromUserId") UUID fromUserId,
+                                  @Param("toUserId") UUID toUserId,
+                                  @Param("now") Instant now);
 }

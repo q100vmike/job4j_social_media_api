@@ -43,9 +43,20 @@ public class FriendshipService {
             throw new SelfFriendshipException("Нельзя отправить заявку самому себе");
         }
 
-        var existing = offerFriendshipRepository.findByFromUserIdAndToUserId(request.fromUserId(), request.toUserId());
-        if (existing.isPresent()) {
-            var status = existing.get().getStatus();
+        var now = Instant.now();
+        var id = UUID.randomUUID();
+
+        var affectedRow = offerFriendshipRepository.insertOnConflictDoNothing(
+                id, request.fromUserId(), request.toUserId(), now
+        );
+
+        if (affectedRow == 0) {
+            var existing = offerFriendshipRepository
+                    .findByFromUserIdAndToUserId(request.fromUserId(), request.toUserId())
+                    .orElseThrow(() -> new IllegalStateException(
+                            "Строка не вставлена и не найдена: возможна гонка с удалением"));
+
+            var status = existing.getStatus();
             if (status == PENDING || status == ACCEPTED) {
                 return Optional.empty();
             }
@@ -53,15 +64,9 @@ public class FriendshipService {
                     "Заявка уже существует в статусе " + status);
         }
 
-        var now = Instant.now();
-        var entity = new OfferFriendshipEntity(
-                UUID.randomUUID(), request.fromUserId(), request.toUserId(), PENDING, now, now
-        );
-        try {
-            return Optional.of(offerFriendshipRepository.save(entity));
-        } catch (OfferFriendshipAlreadyExistsException e) {
-            return Optional.empty();
-        }
+        return Optional.of(new OfferFriendshipEntity(
+                id, request.fromUserId(), request.toUserId(), PENDING, now, now
+        ));
     }
 
     @Transactional
