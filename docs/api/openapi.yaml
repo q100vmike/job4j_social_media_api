@@ -38,7 +38,14 @@ paths:
     $ref: './paths/posts/by-id.yaml'
   /api/feed:
     $ref: './paths/feed/feed.yaml'
+
 components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
   schemas:
     CreateOfferFriendshipRequest:
       $ref: './components/schemas/CreateOfferFriendshipRequest.yaml'
@@ -142,5 +149,9 @@ components:
           type: string
           format: date-time
           example: '2026-12-06T10:15:00Z'
+
     FeedResponse:
       $ref: './components/schemas/FeedResponse.yaml'
+
+security:
+  - bearerAuth: []
