@@ -1,0 +1,40 @@
+post:
+  tags:
+    - OfferFriendship
+  operationId: createOfferFriendship
+  summary: Создать предложение дружбы
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: '../components/schemas/CreateOfferFriendshipRequest.yaml'
+  responses:
+    '201':
+      description: Предложение дружбы создано
+      content:
+        application/json:
+          schema:
+            $ref: '../components/schemas/CreateOfferFriendshipResponse.yaml'
+    '204':
+      description: |
+        Заявка на дружбу уже существует в статусе PENDING или ACCEPTED —
+        повторное создание не требуется.
+    '400':
+      description: Некорректные входные данные
+      content:
+        application/problem+json:
+          schema:
+            $ref: '../openapi.yaml#/components/schemas/ApiErrorResponse'
+    '404':
+      description: Целевой пользователь не найден
+      content:
+        application/problem+json:
+          schema:
+            $ref: '../openapi.yaml#/components/schemas/ApiErrorResponse'
+    '409':
+      description: Заявка на дружбу уже существует в статусе REJECTED
+      content:
+        application/problem+json:
+          schema:
+            $ref: '../openapi.yaml#/components/schemas/ApiErrorResponse'

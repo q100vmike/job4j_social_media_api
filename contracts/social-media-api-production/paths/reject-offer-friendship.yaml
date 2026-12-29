@@ -1,0 +1,42 @@
+post:
+  tags:
+    - OfferFriendship
+  operationId: rejectOfferFriendship
+  summary: Отклонить предложение дружбы
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          title: RejectOfferFriendshipRequest
+          type: object
+          required:
+            - offerId
+          properties:
+            offerId:
+              type: string
+              format: uuid
+              example: 'b1a2c3d4-e5f6-7890-abcd-ef1234567890'
+  responses:
+    '200':
+      description: Предложение дружбы отклонено (статус → REJECTED)
+    '204':
+      description: Заявка уже в статусе REJECT
+    '400':
+      description: Некорректные входные данные
+      content:
+        application/problem+json:
+          schema:
+            $ref: '../openapi.yaml#/components/schemas/ApiErrorResponse'
+    '404':
+      description: Заявка не найдена
+      content:
+        application/problem+json:
+          schema:
+            $ref: '../openapi.yaml#/components/schemas/ApiErrorResponse'
+    '409':
+      description: Заявка не в статусе PENDING
+      content:
+        application/problem+json:
+          schema:
+            $ref: '../openapi.yaml#/components/schemas/ApiErrorResponse'

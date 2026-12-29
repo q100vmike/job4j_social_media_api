@@ -1,0 +1,42 @@
+get:
+  tags:
+    - Subscribes
+  operationId: getSubscribes
+  summary: Получить подписки пользователя
+  parameters:
+    - name: userId
+      in: query
+      required: true
+      description: Идентификатор пользователя
+      schema:
+        type: string
+        format: uuid
+        example: '3fa85f64-5717-4562-b3fc-2c963f66afa6'
+  responses:
+    '200':
+      description: Список пользователей, на которых подписан запрошенный
+      content:
+        application/json:
+          schema:
+            type: array
+            items:
+              title: UserResponse
+              type: object
+              required: [id]
+              properties:
+                id:
+                  type: string
+                  format: uuid
+                  example: '7c9e6679-7425-40de-944b-e07fc1f90ae7'
+    '400':
+      description: Некорректные входные данные
+      content:
+        application/problem+json:
+          schema:
+            $ref: '../openapi.yaml#/components/schemas/ApiErrorResponse'
+    '404':
+      description: Пользователь не найден
+      content:
+        application/problem+json:
+          schema:
+            $ref: '../openapi.yaml#/components/schemas/ApiErrorResponse'

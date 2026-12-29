@@ -1,0 +1,11 @@
+type: object
+required: [items, page, size]
+properties:
+  items:
+    type: array
+    items:
+      $ref: './PostResponse.yaml'
+  page:
+    type: integer
+  size:
+    type: integer

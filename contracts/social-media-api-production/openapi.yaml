@@ -1,0 +1,157 @@
+openapi: 3.0.3
+info:
+  title: Social Media API
+  version: 1.0.0
+
+tags:
+  - name: Friendship
+    description: Управление дружбой (список друзей)
+  - name: OfferFriendship
+    description: Управление заявками в друзья
+  - name: Subscribes
+    description: Управление подписками
+  - name: Posts
+    description: Управление публикациями
+  - name: Feed
+    description: Лента публикаций
+
+paths:
+  /api/offer-friendships/create:
+    $ref: './paths/create-offer-friendship.yaml'
+  /api/offer-friendships/accept:
+    $ref: './paths/accept-offer-friendship.yaml'
+  /api/offer-friendships/reject:
+    $ref: './paths/reject-offer-friendship.yaml'
+  /api/offer-friendships/incoming:
+    $ref: './paths/get-incoming-offer-friendships.yaml'
+  /api/offer-friendships/outgoing:
+    $ref: './paths/get-outgoing-offer-friendships.yaml'
+  /api/friendships:
+    $ref: './paths/get-friendships.yaml'
+  /api/subscribes/followers:
+    $ref: './paths/get-followers.yaml'
+  /api/subscribes:
+    $ref: './paths/get-subscribes.yaml'
+  /api/posts:
+    $ref: './paths/posts/create.yaml'
+  /api/posts/{postId}:
+    $ref: './paths/posts/by-id.yaml'
+  /api/feed:
+    $ref: './paths/feed/feed.yaml'
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  schemas:
+    CreateOfferFriendshipRequest:
+      $ref: './components/schemas/CreateOfferFriendshipRequest.yaml'
+    CreateOfferFriendshipResponse:
+      $ref: './components/schemas/CreateOfferFriendshipResponse.yaml'
+
+    ApiErrorCode:
+      type: string
+      description: Код ошибки API
+      enum:
+        - MALFORMED_JSON
+        - VALIDATION_ERROR
+        - NO_TARGET_USER
+        - SELF_FRIEND_REQUEST
+        - FRIEND_REQUEST_REJECTED
+        - FRIENDSHIP_WRONG_STATUS
+        - NO_FRIENDSHIP_EXIST
+        - POST_NOT_FOUND
+        - POST_DELETED
+
+    ApiErrorResponse:
+      type: object
+      required: [code, title, status, detail, instance]
+      properties:
+        code:
+          $ref: '#/components/schemas/ApiErrorCode'
+        title:
+          type: string
+          example: Bad Request
+        status:
+          type: integer
+          example: 400
+        detail:
+          type: string
+          example: Malformed JSON or invalid field format
+        instance:
+          type: string
+          example: /api/offer-friendships/create
+        violations:
+          type: array
+          items:
+            $ref: '#/components/schemas/Violation'
+
+    Violation:
+      type: object
+      required: [field, message]
+      properties:
+        field:
+          type: string
+          example: toUserId
+        message:
+          type: string
+          example: Поле обязательно
+
+    CreatePostRequest:
+      type: object
+      required: [authorId, title, content]
+      properties:
+        authorId:
+          type: string
+          format: uuid
+          example: '3fa85f64-5717-4562-b3fc-2c963f66afa6'
+        title:
+          type: string
+          minLength: 1
+          maxLength: 255
+          example: 'Мой первый пост'
+        content:
+          type: string
+          nullable: true
+          example: 'Привет, мир!'
+
+    PostResponse:
+      type: object
+      required: [id, authorId, title, content, status, createdAt, updatedAt]
+      properties:
+        id:
+          type: string
+          format: uuid
+          example: 'b1a2c3d4-e5f6-7890-abcd-ef1234567890'
+        authorId:
+          type: string
+          format: uuid
+          example: '3fa85f64-5717-4562-b3fc-2c963f66afa6'
+        title:
+          type: string
+          example: 'Мой первый пост'
+        content:
+          type: string
+          nullable: true
+          example: 'Привет, мир!'
+        status:
+          type: string
+          enum: [PUBLISHED, DELETED]
+          example: PUBLISHED
+        createdAt:
+          type: string
+          format: date-time
+          example: '2026-12-06T10:15:00Z'
+        updatedAt:
+          type: string
+          format: date-time
+          example: '2026-12-06T10:15:00Z'
+
+    FeedResponse:
+      $ref: './components/schemas/FeedResponse.yaml'
+
+security:
+  - bearerAuth: []
