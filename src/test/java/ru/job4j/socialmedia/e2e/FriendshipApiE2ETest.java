@@ -77,6 +77,15 @@ class FriendshipApiE2ETest {
                 .usingRecursiveComparison()
                 .ignoringFields("offerId", "createdAt", "updatedAt")
                 .isEqualTo(expected);
+
+        // Проверка связи fromUserId → toUserId (подписка)
+        var subscriptionCount = jdbcTemplate.queryForObject(
+                "SELECT count(*) FROM subscriptions WHERE follower_id = ? AND followed_id = ?",
+                Integer.class,
+                fromUserId,
+                toUserId
+        );
+        assertThat(subscriptionCount).isEqualTo(1);
     }
 
     @Test

@@ -64,6 +64,14 @@ public class FriendshipService {
                     "Заявка уже существует в статусе " + status);
         }
 
+        // Вставка удалась — создаём подписку fromUserId → toUserId
+        subscriptionRepository.save(new SubscriptionEntity(
+                UUID.randomUUID(),
+                request.fromUserId(),
+                request.toUserId(),
+                now
+        ));
+
         return Optional.of(new OfferFriendshipEntity(
                 id, request.fromUserId(), request.toUserId(), PENDING, now, now
         ));
